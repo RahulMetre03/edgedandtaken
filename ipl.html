@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cricket Games Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pitch: #c8a96e;
+      --pitch-dark: #8b6914;
+      --grass: #1a4a1f;
+      --grass-light: #2d7a35;
+      --grass-bright: #3dba47;
+      --sky: #0a1628;
+      --sky-mid: #0f2547;
+      --gold: #f5c842;
+      --orange: #ff6b1a;
+      --cream: #fdf3dc;
+      --white: #ffffff;
+      --red: #cc1f1f;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Barlow', sans-serif;
+      background-color: var(--sky);
+      color: var(--cream);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      width: 18px; height: 18px;
+      border: 2px solid var(--gold);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease, background 0.2s, width 0.2s, height 0.2s;
+    }
+    .cursor.hovering {
+      width: 36px; height: 36px;
+      background: rgba(245,200,66,0.15);
+    }
+
+    /* ── BACKGROUND ── */
+    .bg-layer {
+      position: fixed; inset: 0; z-index: 0;
+      overflow: hidden;
+    }
+    .stadium-arc {
+      position: absolute;
+      bottom: -30vh; left: 50%;
+      transform: translateX(-50%);
+      width: 140vw; height: 70vh;
+      background: radial-gradient(ellipse at bottom, var(--grass) 0%, var(--grass-light) 40%, transparent 75%);
+      border-radius: 50% 50% 0 0 / 60% 60% 0 0;
+      opacity: 0.55;
+    }
+    .pitch-strip {
+      position: absolute;
+      bottom: 4vh; left: 50%;
+      transform: translateX(-50%);
+      width: 12vw; height: 30vh;
+      background: linear-gradient(180deg, var(--pitch) 0%, var(--pitch-dark) 100%);
+      border-radius: 4px;
+      opacity: 0.4;
+      box-shadow: 0 0 60px 10px rgba(200,169,110,0.2);
+    }
+    /* Stars */
+    .stars {
+      position: absolute; inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 15% 12%, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1px 1px at 72% 8%, rgba(255,255,255,0.6), transparent),
+        radial-gradient(1.5px 1.5px at 38% 5%, rgba(255,255,255,0.9), transparent),
+        radial-gradient(1px 1px at 90% 20%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1px 1px at 5% 35%, rgba(255,255,255,0.6), transparent),
+        radial-gradient(1px 1px at 55% 25%, rgba(255,255,255,0.4), transparent),
+        radial-gradient(1px 1px at 82% 40%, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1px 1px at 25% 50%, rgba(255,255,255,0.3), transparent),
+        radial-gradient(1px 1px at 65% 55%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1px 1px at 45% 15%, rgba(255,255,255,0.6), transparent);
+    }
+    /* Floodlights */
+    .floodlight {
+      position: absolute; bottom: 40vh;
+      width: 3px; background: linear-gradient(to top, var(--pitch-dark), transparent);
+    }
+    .fl-left { left: 8%; height: 35vh; }
+    .fl-right { right: 8%; height: 35vh; }
+    .floodlight::after {
+      content: '';
+      position: absolute; top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 120px; height: 300px;
+      background: conic-gradient(from 250deg at 50% 0%, transparent 60deg, rgba(255,245,180,0.07) 30deg, transparent 60deg);
+      pointer-events: none;
+    }
+
+    /* Floating cricket balls */
+    @keyframes float1 { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-18px) rotate(180deg)} }
+    @keyframes float2 { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-12px) rotate(-120deg)} }
+    .ball {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #e33, var(--red));
+      box-shadow: inset -3px -3px 6px rgba(0,0,0,0.4), 0 4px 20px rgba(204,31,31,0.3);
+      pointer-events: none;
+    }
+    .ball::before, .ball::after {
+      content: ''; position: absolute;
+      border-radius: 50%;
+      border: 1.5px solid rgba(200,0,0,0.6);
+    }
+    .ball::before { width: 70%; height: 100%; left: 15%; top: 0; border-left: none; border-right: none; }
+    .ball::after { width: 100%; height: 70%; left: 0; top: 15%; border-top: none; border-bottom: none; }
+    .ball-1 { width:38px;height:38px; top:18%; left:7%; animation: float1 6s ease-in-out infinite; opacity:0.6; }
+    .ball-2 { width:22px;height:22px; top:55%; right:6%; animation: float2 8s ease-in-out infinite 2s; opacity:0.4; }
+    .ball-3 { width:28px;height:28px; top:35%; left:88%; animation: float1 7s ease-in-out infinite 1s; opacity:0.35; }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 40px 20px 60px;
+      text-align: center;
+    }
+
+    /* Wicket icon */
+    .wickets-icon {
+      display: flex; align-items: flex-end; gap: 5px;
+      margin-bottom: 32px;
+      animation: fadeDown 0.8s ease both;
+    }
+    .stump {
+      width: 8px; height: 56px;
+      background: linear-gradient(to bottom, var(--cream) 0%, var(--pitch) 100%);
+      border-radius: 2px 2px 0 0;
+      position: relative;
+    }
+    .bail {
+      position: absolute; top: -5px; left: -3px;
+      width: 14px; height: 4px;
+      background: var(--gold);
+      border-radius: 2px;
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    @keyframes fadeDown {
+      from { opacity:0; transform: translateY(-30px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(30px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity:0; } to { opacity:1; }
+    }
+
+    .eyebrow {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 700;
+      letter-spacing: 5px; text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 16px;
+      animation: fadeDown 0.7s ease 0.1s both;
+    }
+
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(68px, 12vw, 160px);
+      line-height: 0.9;
+      letter-spacing: 2px;
+      color: var(--white);
+      text-shadow: 0 0 80px rgba(245,200,66,0.25), 0 4px 30px rgba(0,0,0,0.6);
+      animation: fadeDown 0.8s ease 0.2s both;
+    }
+
+    .hero-title span {
+      color: var(--gold);
+      display: block;
+    }
+
+    .hero-sub {
+      font-family: 'Barlow', sans-serif;
+      font-size: clamp(15px, 2vw, 19px);
+      font-weight: 300;
+      color: rgba(253,243,220,0.7);
+      max-width: 500px;
+      line-height: 1.6;
+      margin-top: 20px;
+      animation: fadeUp 0.8s ease 0.4s both;
+    }
+
+    .divider {
+      width: 60px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 30px auto;
+      animation: fadeIn 0.6s ease 0.5s both;
+    }
+
+    /* ── CARDS ── */
+    .cards-section {
+      position: relative; z-index: 1;
+      padding: 0 24px 100px;
+      display: flex; justify-content: center;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 400px));
+      gap: 28px;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .game-card {
+      position: relative;
+      background: rgba(15, 37, 71, 0.55);
+      border: 1px solid rgba(245,200,66,0.15);
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      cursor: none;
+      display: block;
+      transition: transform 0.35s cubic-bezier(0.23,1,0.32,1), box-shadow 0.35s ease, border-color 0.3s;
+      backdrop-filter: blur(12px);
+      animation: fadeUp 0.9s ease 0.6s both;
+    }
+    .game-card:nth-child(2) { animation-delay: 0.75s; }
+
+    .game-card:hover {
+      transform: translateY(-10px) scale(1.015);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 0 40px rgba(245,200,66,0.12);
+      border-color: rgba(245,200,66,0.4);
+    }
+
+    /* Card shine sweep */
+    .game-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(125deg, transparent 30%, rgba(255,255,255,0.05) 50%, transparent 70%);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+      z-index: 1;
+    }
+    .game-card:hover::before { transform: translateX(100%); }
+
+    .card-art {
+      width: 100%; height: 220px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Tic Tac Toe art */
+    .card-art.ttt {
+      background: linear-gradient(135deg, #0d2b12 0%, #1a4a1f 60%, #0a1a0d 100%);
+    }
+    .ttt-grid {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      grid-template-rows: repeat(3,1fr);
+      gap: 4px;
+      width: 160px; height: 160px;
+    }
+    .ttt-cell {
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: rgba(255,255,255,0.9);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s;
+    }
+    .game-card:hover .ttt-cell { transform: scale(1.04); }
+    .ttt-cell.filled { background: rgba(45,122,53,0.7); border: 1px solid rgba(61,186,71,0.4); }
+    .ttt-cell.empty  { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+    .ttt-cell.win    { background: rgba(245,200,66,0.25); border: 1px solid rgba(245,200,66,0.5); color: var(--gold); }
+
+    .team-badge {
+      font-size: 10px;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    /* IPL Guesser art */
+    .card-art.ipl {
+      background: linear-gradient(135deg, #1a0a00 0%, #3d1a00 60%, #1a0a00 100%);
+    }
+    .silhouette-wrap {
+      position: relative; display: flex; align-items: flex-end; justify-content: center;
+      width: 100%; height: 100%;
+    }
+    .batsman-svg {
+      height: 160px;
+      filter: drop-shadow(0 0 30px rgba(255,107,26,0.4));
+      animation: batting 3s ease-in-out infinite;
+    }
+    @keyframes batting {
+      0%,100%{transform:rotate(-2deg)} 50%{transform:rotate(2deg)}
+    }
+
+    /* Question marks */
+    .q-marks {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+    }
+    .q-mark {
+      position: absolute;
+      font-family: 'Bebas Neue', sans-serif;
+      color: rgba(245,200,66,0.15);
+      animation: float1 5s ease-in-out infinite;
+    }
+    .q-mark:nth-child(1){font-size:60px; top:10%; left:10%;}
+    .q-mark:nth-child(2){font-size:40px; top:15%; right:12%; animation-delay:1.5s;}
+    .q-mark:nth-child(3){font-size:30px; top:55%; left:20%; animation-delay:0.8s;}
+
+    /* Card content */
+    .card-body {
+      padding: 28px 28px 32px;
+      position: relative; z-index: 2;
+    }
+    .card-tag {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-tag::before {
+      content: ''; display: inline-block;
+      width: 20px; height: 1px; background: var(--gold);
+    }
+    .card-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 38px;
+      line-height: 1;
+      color: var(--white);
+      margin-bottom: 14px;
+    }
+    .card-desc {
+      font-size: 14px;
+      line-height: 1.65;
+      color: rgba(253,243,220,0.6);
+      margin-bottom: 28px;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center; gap: 10px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 14px; font-weight: 700; letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--sky);
+      background: var(--gold);
+      padding: 13px 28px;
+      border-radius: 40px;
+      transition: background 0.25s, transform 0.2s, box-shadow 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .game-card:hover .play-btn {
+      background: var(--orange);
+      transform: scale(1.05);
+      box-shadow: 0 8px 30px rgba(255,107,26,0.4);
+    }
+    .play-btn svg {
+      width: 14px; height: 14px;
+      transition: transform 0.2s;
+    }
+    .game-card:hover .play-btn svg { transform: translateX(3px); }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 40px 20px;
+      border-top: 1px solid rgba(245,200,66,0.08);
+    }
+    footer p {
+      font-size: 13px;
+      color: rgba(253,243,220,0.3);
+      letter-spacing: 1px;
+    }
+    footer span { color: var(--gold); }
+
+    /* ── SCROLL reveal ── */
+    @keyframes revealUp {
+      from { opacity:0; transform:translateY(40px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 680px) {
+      .cards-grid { grid-template-columns: 1fr; max-width: 400px; }
+      .fl-left, .fl-right { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cursor -->
+  <div class="cursor" id="cursor"></div>
+
+  <!-- Background -->
+  <div class="bg-layer">
+    <div class="stars"></div>
+    <div class="stadium-arc"></div>
+    <div class="pitch-strip"></div>
+    <div class="floodlight fl-left"></div>
+    <div class="floodlight fl-right"></div>
+    <div class="ball ball-1"></div>
+    <div class="ball ball-2"></div>
+    <div class="ball ball-3"></div>
+  </div>
+
+  <!-- Hero -->
+  <section class="hero">
+    <!-- Wicket icon -->
+    <div class="wickets-icon" aria-hidden="true">
+      <div class="stump"><div class="bail"></div></div>
+      <div class="stump" style="height:60px"><div class="bail" style="left:-3px"></div></div>
+      <div class="stump"><div class="bail"></div></div>
+    </div>
+
+    <p class="eyebrow">Cricket Games Hub</p>
+    <h1 class="hero-title">
+      Play.<br><span>Cricket.</span><br>Win.
+    </h1>
+    <div class="divider"></div>
+    <p class="hero-sub">Two cricket brain games to test your IPL knowledge. Pick a challenge and step up to the crease.</p>
+  </section>
+
+  <!-- Cards -->
+  <section class="cards-section">
+    <div class="cards-grid">
+
+      <!-- Card 1: Tic Tac Toe -->
+      <a href="https://crictictactoe-frontend.onrender.com" target="_blank" rel="noopener" class="game-card">
+        <div class="card-art ttt">
+          <div class="ttt-grid">
+            <div class="ttt-cell win"><div class="team-badge">MI</div></div>
+            <div class="ttt-cell filled"><div class="team-badge">CSK</div></div>
+            <div class="ttt-cell win"><div class="team-badge">RCB</div></div>
+            <div class="ttt-cell filled"><div class="team-badge">KKR</div></div>
+            <div class="ttt-cell win"><div class="team-badge">MI</div></div>
+            <div class="ttt-cell filled"><div class="team-badge">DC</div></div>
+            <div class="ttt-cell win"><div class="team-badge">GT</div></div>
+            <div class="ttt-cell filled"><div class="team-badge">SRH</div></div>
+            <div class="ttt-cell win"><div class="team-badge">LSG</div></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="card-tag">Grid Challenge</p>
+          <h2 class="card-title">Cric Tic<br>Tac Toe</h2>
+          <p class="card-desc">Fill a 3×3 grid by naming cricketers who played for two IPL franchises. Match the row and column teams — three in a row wins.</p>
+          <span class="play-btn">
+            Play Now
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- Card 2: IPL Guesser -->
+      <a href="https://guesstheplayer.onrender.com/" target="_blank" rel="noopener" class="game-card">
+        <div class="card-art ipl">
+          <div class="q-marks">
+            <div class="q-mark">?</div>
+            <div class="q-mark">?</div>
+            <div class="q-mark">?</div>
+          </div>
+          <div class="silhouette-wrap">
+            <!-- Batsman silhouette SVG -->
+            <svg class="batsman-svg" viewBox="0 0 120 200" xmlns="http://www.w3.org/2000/svg">
+              <!-- Head with helmet -->
+              <ellipse cx="62" cy="28" rx="16" ry="18" fill="#ff6b1a" opacity="0.9"/>
+              <rect x="46" y="20" width="32" height="12" rx="6" fill="#e55a10" opacity="0.9"/>
+              <!-- Grill -->
+              <rect x="52" y="30" width="20" height="8" rx="2" fill="none" stroke="#c44a00" stroke-width="1.5"/>
+              <!-- Body -->
+              <path d="M46 46 Q42 80 38 100 L82 100 Q78 80 78 46 Z" fill="#ff6b1a" opacity="0.85"/>
+              <!-- Bat arm -->
+              <path d="M78 55 Q95 70 105 110 L110 108 Q100 65 82 48 Z" fill="#e55a10" opacity="0.9"/>
+              <!-- Bat -->
+              <rect x="98" y="98" width="14" height="55" rx="5" fill="#c8a96e" opacity="0.9" transform="rotate(15 105 125)"/>
+              <!-- Legs -->
+              <path d="M50 100 L44 160 L54 160 L60 120 L66 160 L76 160 L70 100 Z" fill="#ff6b1a" opacity="0.85"/>
+              <!-- Shoes -->
+              <ellipse cx="49" cy="162" rx="12" ry="5" fill="#e55a10" opacity="0.9"/>
+              <ellipse cx="71" cy="162" rx="12" ry="5" fill="#e55a10" opacity="0.9"/>
+              <!-- Glow -->
+              <ellipse cx="62" cy="100" rx="40" ry="8" fill="#ff6b1a" opacity="0.1"/>
+            </svg>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="card-tag">Trivia Game</p>
+          <h2 class="card-title">IPL Player<br>Guesser</h2>
+          <p class="card-desc">Clues reveal one by one — career stats, teams, nationality. How quickly can you name the mystery IPL star?</p>
+          <span class="play-btn">
+            Play Now
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>Built with <span>♥</span> for cricket fans &nbsp;·&nbsp; Cricket Games Hub</p>
+  </footer>
+
+  <script>
+    // Cursor
+    const cursor = document.getElementById('cursor');
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top  = e.clientY + 'px';
+    });
+    document.querySelectorAll('a, button').forEach(el => {
+      el.addEventListener('mouseenter', () => cursor.classList.add('hovering'));
+      el.addEventListener('mouseleave', () => cursor.classList.remove('hovering'));
+    });
+
+    // Scroll reveal for cards
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) e.target.style.animationPlayState = 'running';
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.game-card').forEach(el => {
+      el.style.animationPlayState = 'paused';
+      observer.observe(el);
+    });
+
+    // Parallax on balls
+    document.addEventListener('mousemove', e => {
+      const x = (e.clientX / window.innerWidth - 0.5);
+      const y = (e.clientY / window.innerHeight - 0.5);
+      document.querySelectorAll('.ball').forEach((b, i) => {
+        const depth = (i + 1) * 8;
+        b.style.transform = `translate(${x * depth}px, ${y * depth}px)`;
+      });
+    });
+  </script>
+</body>
+</html>
